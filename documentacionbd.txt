@@ -1,0 +1,25 @@
+Documentación del Sistema: Taller de Reparaciones
+1. Introducción
+Este sistema ha sido diseñado para gestionar de manera eficiente un taller de reparación de equipos electrónicos. La base de datos sigue un modelo relacional normalizado para garantizar la integridad de los datos y permitir el seguimiento histórico de las reparaciones.
+2. Diagrama de Relaciones
+3. Descripción de las Tablas
+A. Gestión de Usuarios y Roles
+roles: Define los niveles de acceso (ej. Administrador, Técnico).
+usuarios: Contiene la información de los empleados que acceden al sistema, vinculados a un rol.
+B. Gestión de Clientes y Equipos
+clientes: Datos de contacto del cliente. Implementa baja lógica mediante el campo activo.
+equipos: Registro detallado de hardware (marca, modelo, RAM, procesador, disco, etc.). Se vincula con el cliente mediante id_cliente.
+C. Gestión de Reparaciones
+estados: Tabla maestra con los estados posibles de una reparación (Ingresado, En Reparación, Entregado, etc.).
+ordenes_trabajo: Es el núcleo del sistema. Representa una visita técnica específica.
+Nota: Cada vez que un cliente trae un equipo, se genera una orden nueva.
+Campos clave: fecha_ingreso (automático) y fecha_egreso (se completa al finalizar la orden).
+historial_estados: Tabla de trazabilidad. Registra cada cambio de estado de una orden. Permite auditar cuándo y por qué una orden cambió de etapa.
+4. Lógica del Sistema (Flujo de Trabajo)
+Ingreso: Se registra al cliente (si es nuevo) y su equipo. Se crea una orden_trabajo y, simultáneamente, se inserta un registro en historial_estados con el estado "Ingresado".
+Seguimiento: A medida que el técnico trabaja, se agregan nuevos registros en historial_estados. Esto evita sobreescribir datos y permite ver el historial completo de cambios.
+Egreso: Cuando el equipo es retirado, se realiza un UPDATE en la tabla ordenes_trabajo para establecer la fecha_egreso. Esto marca la orden como "finalizada".
+Reingreso: Si el equipo vuelve a ingresar, el sistema no reutiliza la orden vieja; se genera una nueva orden_trabajo, manteniendo el historial anterior intacto como referencia.
+5. Reglas de Integridad
+Foreign Keys: Se utilizan restricciones de clave foránea para asegurar que no existan equipos huérfanos sin cliente, ni órdenes sin un equipo o usuario asignado.
+Baja Lógica: En lugar de borrar registros (DELETE), se utiliza el campo activo = 0 para mantener el historial intacto y cumplir con auditorías.

@@ -1,0 +1,95 @@
+1. Análisis de Requerimientos
+Tus requerimientos están bien orientados al entorno local. Sin embargo, para que queden presentados de forma profesional, hay que pulir las ambigüedades.
+Requerimientos Funcionales (RF) corregidos y refinados:
+RF01 - Autenticación y Control de Acceso: El sistema debe permitir el inicio de sesión mediante usuario y contraseña , validando de forma segura las credenciales localmente.
+RF02 - Gestión de Usuarios (Exclusivo Administrador): El Administrador debe poder dar de alta, modificar roles y dar de baja (lógica) a los usuarios (técnicos). El Técnico no puede acceder a este módulo.
+RF03 - Gestión de Clientes: El sistema debe permitir el registro (alta), consulta, edición y validación de datos de clientes.
+RF04 - Gestión de Equipos (Inventario): El sistema debe registrar equipos informáticos (marca, modelo, tipo, número de serie, descripción del problema) vinculados obligatoriamente a un cliente.
+RF05 - Cambio de Estados del Equipo: Cada equipo debe pasar por estados definidos (ej: Ingresado, En Reparación, Presupuestado, Finalizado).
+RF06 - Asignación de Presupuesto: El sistema debe permitir registrar y modificar un campo numérico con el costo asignado a la reparación del equipo.
+RF07 - Baja Lógica: El sistema no debe borrar físicamente registros de equipos o clientes para cuidar la integridad; debe usar un estado/bandera de "baja lógica".
+RF08 - Motor de Búsqueda y Filtros: Permitir buscar y filtrar equipos por número de serie, modelo, estado o cliente asignado.
+RF09 - Generación de Reportes: El sistema debe exportar un informe técnico/comprobante en formato PDF para el cliente.
+RF10 - Historial de Actividad: El sistema debe registrar un log o historial de acciones accesible únicamente por el Administrador.
+RF - Gestión de Registro Seguro por Roles: El sistema permitirá el registro autónomo de nuevos usuarios sin intervención de un administrador activo. Para garantizar la seguridad, el sistema validará un código de invitación o clave de rol secreta en el momento del registro.
+Si el usuario ingresa la clave secreta de administración, se le asignará automáticamente el rol "Administrador" y el estado "Activo".
+Si el usuario ingresa la clave secreta técnica, se le asignará automáticamente el rol "Tecnico" y el estado "Activo".
+Si no ingresa una clave válida, el registro será rechazado o quedará en estado "Pendiente".
+(Nota técnica para tu informe: En la práctica, estas claves secretas de rol se configuran la primera vez que se instala el software en el taller y solo las conocen los dueños o los responsables autorizados).
+Requerimientos No Funcionales (RNF) clave:
+RNF01 - Portabilidad: Desarrollado sobre Java (Swing/AWT) para garantizar la ejecución multiplataforma (Windows/Linux).
+RNF02 - Arquitectura Offline: Almacenamiento local autónomo (SQLite/Base de datos local) sin dependencias de red o nubes externas.
+RNF03 - Accesibilidad (Crucial): Interfaz compatible con lectores de pantalla, alto contraste, uso de colores primarios e interpretaciones unívocas sin elementos redundantes o ambiguos.
+2. Diagrama de Casos de Uso (Estructura Textual)
+En tu gráfico actual de Casos de Uso tenés un pequeño error conceptual: duplicaste óvalos (ej: "Registrar datos de clientes" y "Administrar los estados de reparación de los equipos" aparecen dos veces). Además, el Técnico y el Administrador no deberían compartir tareas de gestión de perfiles de la misma manera si el Administrador es quien controla el acceso.
+Aquí está la estructura limpia y jerárquica:
+Actores:
+Usuario (General): Clase base / Padre.
+Administrador: Hereda de Usuario (Acceso total).
+Técnico: Hereda de Usuario (Acceso operativo).
+Casos de Uso por Actor:
+Actor: Usuario (Tanto Admin como Técnico pueden hacerlo)
+CU01: Iniciar Sesión.
+CU02: Consultar información de equipos / Buscar con filtros.
+Actor: Técnico (Funciones operativas del día a día) 
+CU03: Registrar nuevo cliente.
+CU04: Registrar nuevo equipo (Asociándolo a un cliente).
+CU05: Actualizar estado de reparación y presupuesto del equipo.
+CU06: Generar reporte de reparación en PDF.
+Actor: Administrador (Control total e institucional) 
+CU07: Registrar nuevos usuarios (Técnicos) y asignar roles.
+CU08: Modificar o Dar de baja usuarios.
+CU09: Consultar historial de actividad (Auditoría).
+CU10: Dar de baja lógica un equipo del inventario.
+3. Diagrama de Clases (Ajuste a POO y Java)
+Al mirar tus dos versiones del diagrama de clases, hay problemas técnicos de Programación Orientada a Objetos (POO):
+Mezclás tipos de datos de bases de datos (varchar) con tipos de Java (String). En el diagrama de clases se usa estrictamente la sintaxis de código.
+La entidad OrdenDeTrabajo aparece huérfana o mal conectada. En un taller real, el cliente trae un equipo y se genera una Orden de Trabajo (o Reparación) que une al Cliente, al Equipo, al Técnico que lo atiende y al Estado.
+Propuesta de Clases de Entidad corregida para Java:
+Relaciones Lógicas:
+Un Usuario tiene un (1) Rol. Un Rol puede pertenecer a muchos (N) Usuarios.
+Un Cliente puede tener muchos (N) Equipos. Un Equipo pertenece a un (1) Cliente.
+Una OrdenDeTrabajo asocia obligatoriamente a un (1) Equipo, un (1) Usuario (Técnico) y un (1) Estado.
+4. Modelo Entidad-Relación (DER)
+Para tu base de datos local (idealmente SQLite por el enfoque offline y liviano), las tablas deben estar normalizadas. Aquí usaremos los tipos de datos de SQL (INTEGER, VARCHAR, DECIMAL, DATE).
+Tablas y Atributos:
+1. Tabla: roles
+id_rol: INTEGER (PK, Autoincremental)
+nombre_rol: VARCHAR(30) (Ej: 'Administrador', 'Técnico')
+2. Tabla: usuarios
+id_usuario: INTEGER (PK, Autoincremental)
+username: VARCHAR(50) (Único)
+password: VARCHAR(255) (Por seguridad, siempre encriptada en hash)
+id_rol: INTEGER (FK -> roles.id_rol)
+activo: INTEGER (1 para activo, 0 para dado de baja lógica)
+3. Tabla: clientes
+id_cliente: INTEGER (PK, Autoincremental)
+nombre: VARCHAR(100)
+apellido: VARCHAR(100)
+telefono: VARCHAR(30)
+email: VARCHAR(100)
+activo: INTEGER (1 o 0)
+4. Tabla: equipos
+id_equipo: INTEGER (PK, Autoincremental)
+marca: VARCHAR(50)
+modelo: VARCHAR(50)
+tipo: VARCHAR(50) (Ej: Notebook, Escritorio)
+nro_serie: VARCHAR(100)
+id_cliente: INTEGER (FK -> clientes.id_cliente)
+activo: INTEGER (1 o 0)
+5. Tabla: estados
+id_estado: INTEGER (PK, Autoincremental)
+nombre_estado: VARCHAR(30) (Ej: 'Ingresado', 'En Reparación', 'Presupuestado', 'Listo')
+6. Tabla: ordenes_trabajo (La tabla central del negocio)
+id_orden: INTEGER (PK, Autoincremental)
+id_equipo: INTEGER (FK -> equipos.id_equipo)
+id_usuario: INTEGER (FK -> usuarios.id_usuario) (El técnico asignado)
+id_estado: INTEGER (FK -> estados.id_estado)
+fecha_ingreso: DATE
+fecha_egreso: DATE (Permite nulos hasta que se entregue)
+problema_reportado: TEXT
+presupuesto: DECIMAL(10,2)
+5. Próximo Paso: El Código de las Interfaces
+Veo en tus capturas de NetBeans que tenés archivos como DatosUsuario.java, Inventario.java, Menú.java, Present.java, Registro.java y Rol.java.
+Para que tu trabajo sea impecable ante el tribunal de evaluación de ICOP, la interfaz gráfica tiene que reflejar con precisión este flujo de datos. Por ejemplo:
+En DatosUsuario.java (que según tu captura pide Nombre, Teléfono, Correo, DNI) : tenés que definir si estás registrando al Cliente o al Técnico, porque llamarlo "Usuario" genérico se confunde con las credenciales de inicio de sesión.

@@ -1,0 +1,23 @@
+SISTEMA DE GESTIÓN OFFLINE 2026 - MAPA DE FLUJO DE CÓDIGO
+Este documento explica de forma sencilla cómo se comunican los archivos del sistema que están guardados juntos en la carpeta del proyecto. El sistema sigue un orden lógico para que el técnico no tenga que memorizar IDs automáticos de la base de datos (SQLite).
+LOS CUATRO MOLDES PRINCIPALES (DATOS)
+En tu carpeta tenés 4 clases que representan "cosas" del taller:
+Usuario.java: Guarda la cuenta del técnico, su contraseña protegida y valida de forma segura su rol (Administrador o Técnico) mediante una clave de invitación corporativa en el registro.
+Cliente.java: Guarda los datos de las personas (Nombre, Apellido, Mail, Celular).
+Equipo.java: Guarda los datos duros de las máquinas (Marca, Modelo, Número de Serie) y tiene ADENTRO al objeto Cliente que es su dueño.
+OrdenTrabajo.java: Es el corazón del negocio. Guarda el problema reportado, el presupuesto y maneja de forma dinámica el ESTADO de la reparación (Ingresado, En Reparación, Entregado) y las fechas de ingreso y egreso (cuando se retira).
+EL FLUJO LÓGICO DE LAS PANTALLAS (INTERFAZ)
+Cuando el programa se ejecuta, las ventanitas se abren en un orden estricto para proteger los datos:
+Paso A: VentanaUsuario.java (Login y Registro)
+Es la puerta de entrada. El usuario inicia sesión o se registra ingresando la Clave de Invitación. Si la clave es correcta, el sistema crea el objeto Usuario con su rol correspondiente y abre el menú.
+Paso B: VentanaSistemaSoporte.java (Menú Principal)
+Es el panel con botones numerados del 1 al 4 para que NVDA los lea fácil con Tab. Desde acá el técnico elige qué quiere hacer.
+Paso C: VentanaBuscarCliente.java (Búsqueda Accesible)
+Si el técnico quiere cargar un equipo, el sistema lo obliga a pasar primero por acá. Escribe el apellido, NVDA le lee los resultados en una lista limpia con las flechas, y al seleccionar al cliente, la pantalla "arrastra" a ese Cliente automáticamente hacia el siguiente paso.
+Paso D: VentanaEquipo.java (Registro de Máquina)
+Esta ventana recibe al Cliente del paso anterior. Muestra arriba un cartel que dice "Registrando equipo para..." y el nombre. El técnico carga marca, modelo y serie, y al guardar, el sistema le clava internamente el ID del cliente dueño.
+Paso E: VentanaOrdenTrabajo.java (Carga de la Falla)
+Recibe al Equipo seleccionado. El técnico escribe la falla en un cuadro de texto amplio (JTextArea) y pone el presupuesto. El estado inicial se guarda por defecto como "Ingresado" y la fecha de ingreso se toma sola del día de hoy.
+EL MOTOR Y LA CONEXIÓN (CONTROL Y BASE DE DATOS)
+ConexionDB.java: Apunta directo al archivo local "sistema_gestion_inventarios.db". No requiere servidores encendidos porque SQLite lee el archivo desde la misma carpeta del proyecto.
+SistemaSoporte.java: Contiene el método "main" (el botón de encendido). Prueba que la base de datos conecte bien, carga unos datos simulados en memoria para hacer un testeo rápido, genera un reporte simulado en consola y lanza de forma visible la VentanaUsuario (Login) para que empiece a andar el software con interfaz gráfica.

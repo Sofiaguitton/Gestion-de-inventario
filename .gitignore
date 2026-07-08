@@ -1,0 +1,23 @@
+# Java (Archivos compilados y carpetas de sistema)
+*.class
+*.log
+*.jar
+*.war
+bin/
+build/
+target/
+.metadata/
+.settings/
+.project
+.classpath
+
+# Node / JavaScript (La carpeta pesada)
+node_modules/
+npm-debug.log*
+.env
+
+# Archivos de Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
