@@ -12,6 +12,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
 
 public class SistemaSoporte {
 
@@ -330,6 +331,25 @@ public class SistemaSoporte {
         return equipos;
     }
 
+    public static OrdenTrabajo obtenerUltimaOrdenPorEquipoId(int idEquipo) {
+        String sql = "SELECT id, equipoId, problemaReportado, presupuesto, estado, fechaIngreso, fechaEgreso, activo FROM ordenes WHERE equipoId = ? AND activo = 1 ORDER BY id DESC LIMIT 1";
+        try (Connection conexion = ConexionDB.conectar();
+             PreparedStatement stmt = conexion.prepareStatement(sql)) {
+            stmt.setInt(1, idEquipo);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    Equipo equipo = buscarEquipoPorId(rs.getInt("equipoId"));
+                    LocalDate fechaIngreso = rs.getString("fechaIngreso") != null ? LocalDate.parse(rs.getString("fechaIngreso")) : null;
+                    LocalDate fechaEgreso = rs.getString("fechaEgreso") != null ? LocalDate.parse(rs.getString("fechaEgreso")) : null;
+                    return new OrdenTrabajo(rs.getInt("id"), equipo, rs.getString("problemaReportado"), rs.getDouble("presupuesto"), rs.getString("estado"), fechaIngreso, fechaEgreso, rs.getBoolean("activo"));
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("[ERROR]: No se pudo obtener la ultima orden del equipo: " + e.getMessage());
+        }
+        return null;
+    }
+
     public static boolean registrarCliente(Cliente nuevo) {
         if (buscarCliente(nuevo.getMail()) != null) {
             System.out.println("[ALERTA]: El cliente ya existe.");
@@ -475,7 +495,9 @@ public class SistemaSoporte {
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
                 Equipo equipo = buscarEquipoPorId(rs.getInt("equipoId"));
-                OrdenTrabajo orden = new OrdenTrabajo(rs.getInt("id"), equipo, rs.getString("problemaReportado"), rs.getDouble("presupuesto"), rs.getString("estado"), rs.getDate("fechaIngreso") != null ? rs.getDate("fechaIngreso").toLocalDate() : null, rs.getDate("fechaEgreso") != null ? rs.getDate("fechaEgreso").toLocalDate() : null, rs.getBoolean("activo"));
+                LocalDate fechaIngreso = rs.getString("fechaIngreso") != null ? LocalDate.parse(rs.getString("fechaIngreso")) : null;
+                LocalDate fechaEgreso = rs.getString("fechaEgreso") != null ? LocalDate.parse(rs.getString("fechaEgreso")) : null;
+                OrdenTrabajo orden = new OrdenTrabajo(rs.getInt("id"), equipo, rs.getString("problemaReportado"), rs.getDouble("presupuesto"), rs.getString("estado"), fechaIngreso, fechaEgreso, rs.getBoolean("activo"));
                 ordenes.add(orden);
             }
         } catch (SQLException e) {

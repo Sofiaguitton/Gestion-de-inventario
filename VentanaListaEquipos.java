@@ -38,7 +38,7 @@ public class VentanaListaEquipos extends JFrame {
         panelBusqueda.add(btnBuscar);
         panelBusqueda.add(btnMostrarTodos);
 
-        modeloTabla = new DefaultTableModel(new Object[]{"Tipo", "Marca", "Modelo", "Serie", "Cliente", "Activo"}, 0) {
+        modeloTabla = new DefaultTableModel(new Object[]{"Tipo", "Marca", "Modelo", "Serie", "Cliente", "Activo", "Orden", "Estado orden", "Presupuesto"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -135,7 +135,11 @@ public class VentanaListaEquipos extends JFrame {
         modeloTabla.setRowCount(0);
         for (Equipo eq : equipos) {
             String clienteTexto = eq.getCliente() != null ? eq.getCliente().getNombreCompleto() : "Sin cliente";
-            modeloTabla.addRow(new Object[]{eq.getTipo(), eq.getMarca(), eq.getModelo(), eq.getNumeroSerie(), clienteTexto, eq.isActivo() ? "Sí" : "No"});
+            OrdenTrabajo orden = SistemaSoporte.obtenerUltimaOrdenPorEquipoId(eq.getIdEquipo());
+            String ordenNumero = orden != null ? String.valueOf(orden.getIdOrden()) : "-";
+            String ordenEstado = orden != null ? orden.getEstado() : "-";
+            String ordenPresupuesto = orden != null ? "$" + String.format("%.2f", orden.getPresupuesto()) : "-";
+            modeloTabla.addRow(new Object[]{eq.getTipo(), eq.getMarca(), eq.getModelo(), eq.getNumeroSerie(), clienteTexto, eq.isActivo() ? "Sí" : "No", ordenNumero, ordenEstado, ordenPresupuesto});
         }
     }
 }
