@@ -1,7 +1,6 @@
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyEvent;
-import java.io.File;
 import java.time.LocalDate;
 
 public class VentanaEditarOrden extends JFrame {
@@ -14,7 +13,6 @@ public class VentanaEditarOrden extends JFrame {
     private JCheckBox chkMarcarEgreso;
     private JButton btnGuardar;
     private JButton btnDarDeBaja;
-    private JButton btnGenerarPDF;
 
     public VentanaEditarOrden(OrdenTrabajo orden, Runnable alActualizarResumen, Runnable alActualizarTabla) {
         this.orden = orden;
@@ -57,8 +55,6 @@ public class VentanaEditarOrden extends JFrame {
 
         btnGuardar = EstiloSwing.crearBoton("Guardar cambios");
         EstiloSwing.configurarBotonAccesible(btnGuardar, "Guardar cambios", KeyEvent.VK_G, "Guarda el nuevo estado y presupuesto de la orden");
-        btnGenerarPDF = EstiloSwing.crearBoton("Generar comprobante PDF");
-        EstiloSwing.configurarBotonAccesible(btnGenerarPDF, "Generar comprobante PDF", KeyEvent.VK_P, "Genera un archivo PDF con los datos de la orden");
         btnDarDeBaja = EstiloSwing.crearBoton("Dar de baja esta orden");
         EstiloSwing.configurarBotonAccesible(btnDarDeBaja, "Dar de baja esta orden", KeyEvent.VK_B, "Da de baja lógica la orden, sin borrar sus datos");
 
@@ -79,8 +75,6 @@ public class VentanaEditarOrden extends JFrame {
         panelPrincipal.add(Box.createVerticalStrut(16));
         panelPrincipal.add(btnGuardar);
         panelPrincipal.add(Box.createVerticalStrut(8));
-        panelPrincipal.add(btnGenerarPDF);
-        panelPrincipal.add(Box.createVerticalStrut(8));
         panelPrincipal.add(btnDarDeBaja);
         panelPrincipal.add(Box.createVerticalGlue());
 
@@ -88,7 +82,6 @@ public class VentanaEditarOrden extends JFrame {
         EstiloSwing.aplicarTemaVentana(this);
 
         btnGuardar.addActionListener(e -> guardarCambios());
-        btnGenerarPDF.addActionListener(e -> generarPdf());
         btnDarDeBaja.addActionListener(e -> darDeBaja());
     }
 
@@ -112,28 +105,6 @@ public class VentanaEditarOrden extends JFrame {
         } else {
             JOptionPane.showMessageDialog(this, "No se pudieron guardar los cambios de la orden.", "Error", JOptionPane.ERROR_MESSAGE);
         }
-    }
-
-    private void generarPdf() {
-        File archivo = SistemaSoporte.generarPDF(orden);
-        if (archivo == null) {
-            JOptionPane.showMessageDialog(this, "No se pudo generar el PDF.", "Error", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        boolean abierto = false;
-        try {
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-                Desktop.getDesktop().open(archivo);
-                abierto = true;
-            }
-        } catch (Exception ignored) {
-            abierto = false;
-        }
-        String mensaje = "PDF generado en:\n" + archivo.getAbsolutePath();
-        if (!abierto) {
-            mensaje += "\n\n(Ábralo manualmente con su lector de PDF habitual).";
-        }
-        JOptionPane.showMessageDialog(this, mensaje, "Comprobante generado", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void darDeBaja() {
