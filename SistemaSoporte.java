@@ -1,5 +1,3 @@
-import java.io.File;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -30,7 +28,6 @@ public class SistemaSoporte {
         orden.setIdOrden(500);
         orden.setPresupuesto(8500.0);
         orden.setEstado("Presupuestado");
-        generarPDF(orden);
         System.out.println("\n[SISTEMA]: Lanzando interfaz grafica accesible...");
         VentanaUsuario login = new VentanaUsuario();
         login.setVisible(true);
@@ -612,18 +609,5 @@ public class SistemaSoporte {
             System.out.println("[ERROR]: No se pudo buscar equipo por ID: " + e.getMessage());
         }
         return null;
-    }
-
-    public static File generarPDF(OrdenTrabajo orden) {
-        try {
-            File carpeta = new File("reportes");
-            File destino = new File(carpeta, "orden_" + orden.getIdOrden() + ".pdf");
-            GeneradorPDF.generar(orden, destino);
-            System.out.println("[SISTEMA]: PDF generado en " + destino.getAbsolutePath());
-            return destino;
-        } catch (IOException e) {
-            System.out.println("[ERROR]: No se pudo generar el PDF: " + e.getMessage());
-            return null;
-        }
     }
 }

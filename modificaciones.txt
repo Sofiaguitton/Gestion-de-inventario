@@ -9,7 +9,6 @@ RF05 - Cambio de Estados del Equipo: Cada equipo debe pasar por estados definido
 RF06 - Asignación de Presupuesto: El sistema debe permitir registrar y modificar un campo numérico con el costo asignado a la reparación del equipo.
 RF07 - Baja Lógica: El sistema no debe borrar físicamente registros de equipos o clientes para cuidar la integridad; debe usar un estado/bandera de "baja lógica".
 RF08 - Motor de Búsqueda y Filtros: Permitir buscar y filtrar equipos por número de serie, modelo, estado o cliente asignado.
-RF09 - Generación de Reportes: El sistema debe exportar un informe técnico/comprobante en formato PDF para el cliente.
 RF10 - Historial de Actividad: El sistema debe registrar un log o historial de acciones accesible únicamente por el Administrador.
 RF - Gestión de Registro Seguro por Roles: El sistema permitirá el registro autónomo de nuevos usuarios sin intervención de un administrador activo. Para garantizar la seguridad, el sistema validará un código de invitación o clave de rol secreta en el momento del registro.
 Si el usuario ingresa la clave secreta de administración, se le asignará automáticamente el rol "Administrador" y el estado "Activo".
@@ -35,8 +34,7 @@ Actor: Técnico (Funciones operativas del día a día)
 CU03: Registrar nuevo cliente.
 CU04: Registrar nuevo equipo (Asociándolo a un cliente).
 CU05: Actualizar estado de reparación y presupuesto del equipo.
-CU06: Generar reporte de reparación en PDF.
-Actor: Administrador (Control total e institucional) 
+Actor: Administrador (Control total e institucional)
 CU07: Registrar nuevos usuarios (Técnicos) y asignar roles.
 CU08: Modificar o Dar de baja usuarios.
 CU09: Consultar historial de actividad (Auditoría).

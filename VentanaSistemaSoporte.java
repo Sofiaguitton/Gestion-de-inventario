@@ -128,7 +128,7 @@ tablaOrdenes.setFont(new Font("Segoe UI", Font.PLAIN, 12));
 tablaOrdenes.setRowHeight(24);
 tablaOrdenes.setFillsViewportHeight(true);
 tablaOrdenes.getAccessibleContext().setAccessibleName("Tabla de órdenes de trabajo");
-tablaOrdenes.getAccessibleContext().setAccessibleDescription("Doble clic en una fila para editar el estado, el presupuesto o generar el PDF de la orden");
+tablaOrdenes.getAccessibleContext().setAccessibleDescription("Doble clic en una fila para editar el estado o el presupuesto de la orden");
 tablaOrdenes.addMouseListener(new MouseAdapter() {
     @Override
     public void mouseClicked(MouseEvent e) {
@@ -141,7 +141,7 @@ JScrollPane scrollTabla = new JScrollPane(tablaOrdenes);
 scrollTabla.setPreferredSize(new Dimension(860, 240));
 
 JButton btnEditarOrden = EstiloSwing.crearBoton("Ver / editar orden seleccionada");
-EstiloSwing.configurarBotonAccesible(btnEditarOrden, "Ver o editar orden seleccionada", KeyEvent.VK_V, "Abre la orden seleccionada para cambiar su estado, presupuesto o generar el PDF");
+EstiloSwing.configurarBotonAccesible(btnEditarOrden, "Ver o editar orden seleccionada", KeyEvent.VK_V, "Abre la orden seleccionada para cambiar su estado o presupuesto");
 
 btnCerrarSesion = new JButton("Cerrar sesión");
 btnCerrarSesion.setFont(new Font("Segoe UI", Font.BOLD, 13));
