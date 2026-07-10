@@ -16,6 +16,11 @@ import java.time.LocalDate;
 
 public class SistemaSoporte {
 
+    private static final String SELECT_CLIENTE = "c.id AS c_id, c.mail AS c_mail, c.nombre AS c_nombre, c.apellido AS c_apellido, c.celular AS c_celular, c.activo AS c_activo";
+    private static final String SELECT_EQUIPO = "e.id, e.marca, e.modelo, e.tipo, e.numeroSerie, e.clienteId, e.activo";
+    private static final String SELECT_EQUIPO_ALIAS = "e.id AS e_id, e.marca AS e_marca, e.modelo AS e_modelo, e.tipo AS e_tipo, e.numeroSerie AS e_numeroSerie, e.clienteId AS e_clienteId, e.activo AS e_activo";
+    private static final String SELECT_ORDEN_ALIAS = "o.id AS o_id, o.equipoId AS o_equipoId, o.problemaReportado AS o_problemaReportado, o.presupuesto AS o_presupuesto, o.estado AS o_estado, o.fechaIngreso AS o_fechaIngreso, o.fechaEgreso AS o_fechaEgreso, o.activo AS o_activo";
+
     public static void main(String[] args) {
         System.out.println("Iniciando Sistema de Gestion 2026...");
         System.out.println("--- SISTEMA DE GESTION OFFLINE 2026 ---");
@@ -209,7 +214,7 @@ public class SistemaSoporte {
              PreparedStatement stmt = conexion.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
-                clientes.add(new Cliente(rs.getInt("id"), rs.getString("mail"), rs.getString("nombre"), rs.getString("apellido"), rs.getString("celular"), rs.getBoolean("activo")));
+                clientes.add(mapearCliente(rs, ""));
             }
         } catch (SQLException e) {
             System.out.println("[ERROR]: No se pudieron cargar clientes: " + e.getMessage());
@@ -219,17 +224,13 @@ public class SistemaSoporte {
 
     public static List<Equipo> obtenerEquipos() {
         List<Equipo> equipos = new ArrayList<>();
-        Map<Integer, Cliente> clientesPorId = new HashMap<>();
-        for (Cliente cliente : obtenerClientes()) {
-            clientesPorId.put(cliente.getIdCliente(), cliente);
-        }
-        String sql = "SELECT id, marca, modelo, tipo, numeroSerie, clienteId, activo FROM equipos";
+        String sql = "SELECT " + SELECT_EQUIPO + ", " + SELECT_CLIENTE + " FROM equipos e LEFT JOIN clientes c ON c.id = e.clienteId";
         try (Connection conexion = ConexionDB.conectar();
              PreparedStatement stmt = conexion.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
-                Cliente cliente = clientesPorId.get(rs.getInt("clienteId"));
-                equipos.add(new Equipo(rs.getInt("id"), rs.getString("marca"), rs.getString("modelo"), rs.getString("tipo"), rs.getString("numeroSerie"), cliente, rs.getBoolean("activo")));
+                Cliente cliente = mapearCliente(rs, "c_");
+                equipos.add(mapearEquipo(rs, "", cliente));
             }
         } catch (SQLException e) {
             System.out.println("[ERROR]: No se pudieron cargar equipos: " + e.getMessage());
@@ -249,7 +250,7 @@ public class SistemaSoporte {
             stmt.setString(4, filtro);
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    clientes.add(new Cliente(rs.getInt("id"), rs.getString("mail"), rs.getString("nombre"), rs.getString("apellido"), rs.getString("celular"), rs.getBoolean("activo")));
+                    clientes.add(mapearCliente(rs, ""));
                 }
             }
         } catch (SQLException e) {
@@ -265,7 +266,7 @@ public class SistemaSoporte {
             stmt.setString(1, mail);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    return new Cliente(rs.getInt("id"), rs.getString("mail"), rs.getString("nombre"), rs.getString("apellido"), rs.getString("celular"), rs.getBoolean("activo"));
+                    return mapearCliente(rs, "");
                 }
             }
         } catch (SQLException e) {
@@ -281,7 +282,7 @@ public class SistemaSoporte {
             stmt.setInt(1, idCliente);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    return new Cliente(rs.getInt("id"), rs.getString("mail"), rs.getString("nombre"), rs.getString("apellido"), rs.getString("celular"), rs.getBoolean("activo"));
+                    return mapearCliente(rs, "");
                 }
             }
         } catch (SQLException e) {
@@ -291,14 +292,15 @@ public class SistemaSoporte {
     }
 
     public static Equipo buscarEquipo(String serie) {
-        String sql = "SELECT id, marca, modelo, tipo, numeroSerie, clienteId, activo FROM equipos WHERE numeroSerie = ?";
+        String sql = "SELECT " + SELECT_EQUIPO + ", " + SELECT_CLIENTE
+                + " FROM equipos e LEFT JOIN clientes c ON c.id = e.clienteId WHERE e.numeroSerie = ?";
         try (Connection conexion = ConexionDB.conectar();
              PreparedStatement stmt = conexion.prepareStatement(sql)) {
             stmt.setString(1, serie);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    Cliente cliente = buscarClientePorId(rs.getInt("clienteId"));
-                    return new Equipo(rs.getInt("id"), rs.getString("marca"), rs.getString("modelo"), rs.getString("tipo"), rs.getString("numeroSerie"), cliente, rs.getBoolean("activo"));
+                    Cliente cliente = mapearCliente(rs, "c_");
+                    return mapearEquipo(rs, "", cliente);
                 }
             }
         } catch (SQLException e) {
@@ -309,8 +311,8 @@ public class SistemaSoporte {
 
     public static List<Equipo> buscarEquipos(String criterio) {
         List<Equipo> equipos = new ArrayList<>();
-        String sql = "SELECT e.id, e.marca, e.modelo, e.tipo, e.numeroSerie, e.clienteId, e.activo "
-                + "FROM equipos e LEFT JOIN clientes c ON c.id = e.clienteId "
+        String sql = "SELECT " + SELECT_EQUIPO + ", " + SELECT_CLIENTE
+                + " FROM equipos e LEFT JOIN clientes c ON c.id = e.clienteId "
                 + "WHERE lower(e.marca) LIKE ? OR lower(e.modelo) LIKE ? OR lower(e.tipo) LIKE ? OR lower(e.numeroSerie) LIKE ? "
                 + "OR lower(c.nombre) LIKE ? OR lower(c.apellido) LIKE ?";
         String filtro = "%" + criterio.toLowerCase() + "%";
@@ -321,8 +323,8 @@ public class SistemaSoporte {
             }
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    Cliente cliente = buscarClientePorId(rs.getInt("clienteId"));
-                    equipos.add(new Equipo(rs.getInt("id"), rs.getString("marca"), rs.getString("modelo"), rs.getString("tipo"), rs.getString("numeroSerie"), cliente, rs.getBoolean("activo")));
+                    Cliente cliente = mapearCliente(rs, "c_");
+                    equipos.add(mapearEquipo(rs, "", cliente));
                 }
             }
         } catch (SQLException e) {
@@ -332,22 +334,57 @@ public class SistemaSoporte {
     }
 
     public static OrdenTrabajo obtenerUltimaOrdenPorEquipoId(int idEquipo) {
-        String sql = "SELECT id, equipoId, problemaReportado, presupuesto, estado, fechaIngreso, fechaEgreso, activo FROM ordenes WHERE equipoId = ? AND activo = 1 ORDER BY id DESC LIMIT 1";
+        String sql = "SELECT " + SELECT_ORDEN_ALIAS + ", " + SELECT_EQUIPO_ALIAS + ", " + SELECT_CLIENTE
+                + " FROM ordenes o LEFT JOIN equipos e ON e.id = o.equipoId "
+                + "LEFT JOIN clientes c ON c.id = e.clienteId "
+                + "WHERE o.equipoId = ? AND o.activo = 1 ORDER BY o.id DESC LIMIT 1";
         try (Connection conexion = ConexionDB.conectar();
              PreparedStatement stmt = conexion.prepareStatement(sql)) {
             stmt.setInt(1, idEquipo);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    Equipo equipo = buscarEquipoPorId(rs.getInt("equipoId"));
-                    LocalDate fechaIngreso = rs.getString("fechaIngreso") != null ? LocalDate.parse(rs.getString("fechaIngreso")) : null;
-                    LocalDate fechaEgreso = rs.getString("fechaEgreso") != null ? LocalDate.parse(rs.getString("fechaEgreso")) : null;
-                    return new OrdenTrabajo(rs.getInt("id"), equipo, rs.getString("problemaReportado"), rs.getDouble("presupuesto"), rs.getString("estado"), fechaIngreso, fechaEgreso, rs.getBoolean("activo"));
+                    return mapearOrden(rs, "o_", "e_", "c_");
                 }
             }
         } catch (SQLException e) {
             System.out.println("[ERROR]: No se pudo obtener la ultima orden del equipo: " + e.getMessage());
         }
         return null;
+    }
+
+    public static Map<Integer, OrdenTrabajo> obtenerUltimaOrdenPorEquipoIds(List<Integer> ids) {
+        Map<Integer, OrdenTrabajo> resultado = new HashMap<>();
+        if (ids == null || ids.isEmpty()) {
+            return resultado;
+        }
+        StringBuilder inClause = new StringBuilder();
+        for (int i = 0; i < ids.size(); i++) {
+            if (i > 0) inClause.append(",");
+            inClause.append("?");
+        }
+        String sql = "SELECT " + SELECT_ORDEN_ALIAS + ", " + SELECT_EQUIPO_ALIAS + ", " + SELECT_CLIENTE
+                + " FROM ordenes o "
+                + "LEFT JOIN equipos e ON e.id = o.equipoId "
+                + "LEFT JOIN clientes c ON c.id = e.clienteId "
+                + "WHERE o.activo = 1 AND o.equipoId IN (" + inClause + ") "
+                + "AND o.id IN (SELECT MAX(id) FROM ordenes WHERE activo = 1 GROUP BY equipoId)";
+        try (Connection conexion = ConexionDB.conectar();
+             PreparedStatement stmt = conexion.prepareStatement(sql)) {
+            for (int i = 0; i < ids.size(); i++) {
+                stmt.setInt(i + 1, ids.get(i));
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    OrdenTrabajo orden = mapearOrden(rs, "o_", "e_", "c_");
+                    if (orden.getEquipo() != null) {
+                        resultado.put(orden.getEquipo().getIdEquipo(), orden);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("[ERROR]: No se pudieron obtener las ultimas ordenes de los equipos: " + e.getMessage());
+        }
+        return resultado;
     }
 
     public static boolean registrarCliente(Cliente nuevo) {
@@ -488,62 +525,77 @@ public class SistemaSoporte {
     }
 
     public static List<OrdenTrabajo> obtenerTodasLasOrdenes() {
+        return obtenerTodasLasOrdenes(0);
+    }
+
+    private static List<OrdenTrabajo> obtenerTodasLasOrdenes(int limite) {
+        String sql = "SELECT " + SELECT_ORDEN_ALIAS + ", " + SELECT_EQUIPO_ALIAS + ", " + SELECT_CLIENTE
+                + " FROM ordenes o "
+                + "LEFT JOIN equipos e ON e.id = o.equipoId "
+                + "LEFT JOIN clientes c ON c.id = e.clienteId "
+                + "WHERE o.activo = 1 ORDER BY o.id DESC";
+        if (limite > 0) {
+            sql += " LIMIT ?";
+        }
         List<OrdenTrabajo> ordenes = new ArrayList<>();
-        String sql = "SELECT id, equipoId, problemaReportado, presupuesto, estado, fechaIngreso, fechaEgreso, activo FROM ordenes WHERE activo = 1 ORDER BY id DESC";
         try (Connection conexion = ConexionDB.conectar();
-             PreparedStatement stmt = conexion.prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
-            while (rs.next()) {
-                Equipo equipo = buscarEquipoPorId(rs.getInt("equipoId"));
-                LocalDate fechaIngreso = rs.getString("fechaIngreso") != null ? LocalDate.parse(rs.getString("fechaIngreso")) : null;
-                LocalDate fechaEgreso = rs.getString("fechaEgreso") != null ? LocalDate.parse(rs.getString("fechaEgreso")) : null;
-                OrdenTrabajo orden = new OrdenTrabajo(rs.getInt("id"), equipo, rs.getString("problemaReportado"), rs.getDouble("presupuesto"), rs.getString("estado"), fechaIngreso, fechaEgreso, rs.getBoolean("activo"));
-                ordenes.add(orden);
+             PreparedStatement stmt = conexion.prepareStatement(sql)) {
+            if (limite > 0) {
+                stmt.setInt(1, limite);
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    ordenes.add(mapearOrden(rs, "o_", "e_", "c_"));
+                }
             }
         } catch (SQLException e) {
-            System.out.println("[ERROR]: No se pudieron cargar las órdenes: " + e.getMessage());
+            System.out.println("[ERROR]: No se pudieron cargar las ordenes: " + e.getMessage());
         }
         return ordenes;
     }
 
     public static List<OrdenTrabajo> obtenerOrdenesRecientes(int limite) {
-        List<OrdenTrabajo> ordenes = obtenerTodasLasOrdenes();
-        if (limite > 0 && ordenes.size() > limite) {
-            return new ArrayList<>(ordenes.subList(0, limite));
-        }
-        return ordenes;
+        return obtenerTodasLasOrdenes(limite);
     }
 
     public static List<OrdenTrabajo> obtenerOrdenesPendientes() {
-        List<OrdenTrabajo> resultado = new ArrayList<>();
-        for (OrdenTrabajo orden : obtenerTodasLasOrdenes()) {
-            String estado = orden.getEstado() == null ? "" : orden.getEstado().toLowerCase();
-            if (!estado.contains("entregado") && !estado.contains("finalizado")) {
-                resultado.add(orden);
-            }
-        }
-        return resultado;
+        String sql = "SELECT " + SELECT_ORDEN_ALIAS + ", " + SELECT_EQUIPO_ALIAS + ", " + SELECT_CLIENTE
+                + " FROM ordenes o "
+                + "LEFT JOIN equipos e ON e.id = o.equipoId "
+                + "LEFT JOIN clientes c ON c.id = e.clienteId "
+                + "WHERE o.activo = 1 AND lower(o.estado) NOT LIKE '%entregado%' AND lower(o.estado) NOT LIKE '%finalizado%' "
+                + "ORDER BY o.id DESC";
+        return listarOrdenes(sql);
     }
 
     public static List<OrdenTrabajo> buscarOrdenes(String criterio, String estadoFiltro) {
-        List<OrdenTrabajo> resultado = new ArrayList<>();
         String texto = criterio == null ? "" : criterio.toLowerCase().trim();
-        for (OrdenTrabajo orden : obtenerTodasLasOrdenes()) {
-            boolean coincideEstado = estadoFiltro == null || "Todas".equalsIgnoreCase(estadoFiltro) || estadoFiltro.equalsIgnoreCase(orden.getEstado());
-            boolean coincideTexto = texto.isEmpty() || (
-                    (orden.getEstado() != null && orden.getEstado().toLowerCase().contains(texto)) ||
-                    (orden.getEquipo() != null && (
-                            (orden.getEquipo().getMarca() != null && orden.getEquipo().getMarca().toLowerCase().contains(texto)) ||
-                            (orden.getEquipo().getModelo() != null && orden.getEquipo().getModelo().toLowerCase().contains(texto)) ||
-                            (orden.getEquipo().getNumeroSerie() != null && orden.getEquipo().getNumeroSerie().toLowerCase().contains(texto)) ||
-                            (orden.getEquipo().getCliente() != null && orden.getEquipo().getCliente().getNombreCompleto().toLowerCase().contains(texto))
-                    ))
-            );
-            if (coincideEstado && coincideTexto) {
-                resultado.add(orden);
+        boolean filtrarPorEstado = estadoFiltro != null && !"Todas".equalsIgnoreCase(estadoFiltro);
+        if (texto.isEmpty() && !filtrarPorEstado) {
+            return obtenerTodasLasOrdenes();
+        }
+
+        StringBuilder sql = new StringBuilder("SELECT " + SELECT_ORDEN_ALIAS + ", " + SELECT_EQUIPO_ALIAS + ", " + SELECT_CLIENTE
+                + " FROM ordenes o "
+                + "LEFT JOIN equipos e ON e.id = o.equipoId "
+                + "LEFT JOIN clientes c ON c.id = e.clienteId "
+                + "WHERE o.activo = 1");
+
+        List<Object> params = new ArrayList<>();
+        if (filtrarPorEstado) {
+            sql.append(" AND lower(o.estado) = ?");
+            params.add(estadoFiltro.toLowerCase());
+        }
+        if (!texto.isEmpty()) {
+            sql.append(" AND (lower(o.estado) LIKE ? OR lower(e.marca) LIKE ? OR lower(e.modelo) LIKE ? OR lower(e.numeroSerie) LIKE ? "
+                    + "OR lower(COALESCE(c.nombre, '') || ' ' || COALESCE(c.apellido, '')) LIKE ?)");
+            String filtro = "%" + texto + "%";
+            for (int i = 0; i < 5; i++) {
+                params.add(filtro);
             }
         }
-        return resultado;
+        sql.append(" ORDER BY o.id DESC");
+        return listarOrdenes(sql.toString(), params.toArray());
     }
 
     public static boolean guardarOrdenTrabajo(OrdenTrabajo orden) {
@@ -617,19 +669,86 @@ public class SistemaSoporte {
     }
 
     private static Equipo buscarEquipoPorId(int idEquipo) {
-        String sql = "SELECT id, marca, modelo, tipo, numeroSerie, clienteId, activo FROM equipos WHERE id = ?";
+        String sql = "SELECT " + SELECT_EQUIPO + ", " + SELECT_CLIENTE
+                + " FROM equipos e LEFT JOIN clientes c ON c.id = e.clienteId WHERE e.id = ?";
         try (Connection conexion = ConexionDB.conectar();
              PreparedStatement stmt = conexion.prepareStatement(sql)) {
             stmt.setInt(1, idEquipo);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    Cliente cliente = buscarClientePorId(rs.getInt("clienteId"));
-                    return new Equipo(rs.getInt("id"), rs.getString("marca"), rs.getString("modelo"), rs.getString("tipo"), rs.getString("numeroSerie"), cliente, rs.getBoolean("activo"));
+                    Cliente cliente = mapearCliente(rs, "c_");
+                    return mapearEquipo(rs, "", cliente);
                 }
             }
         } catch (SQLException e) {
             System.out.println("[ERROR]: No se pudo buscar equipo por ID: " + e.getMessage());
         }
         return null;
+    }
+
+    private static Cliente mapearCliente(ResultSet rs, String prefijo) throws SQLException {
+        int id = rs.getInt(prefijo + "id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        return new Cliente(id,
+                rs.getString(prefijo + "mail"),
+                rs.getString(prefijo + "nombre"),
+                rs.getString(prefijo + "apellido"),
+                rs.getString(prefijo + "celular"),
+                rs.getBoolean(prefijo + "activo"));
+    }
+
+    private static Equipo mapearEquipo(ResultSet rs, String prefijo, Cliente cliente) throws SQLException {
+        String p = prefijo;
+        return new Equipo(rs.getInt(p + "id"),
+                rs.getString(p + "marca"),
+                rs.getString(p + "modelo"),
+                rs.getString(p + "tipo"),
+                rs.getString(p + "numeroSerie"),
+                cliente,
+                rs.getBoolean(p + "activo"));
+    }
+
+    private static OrdenTrabajo mapearOrden(ResultSet rs, String prefijoOrden, String prefijoEquipo, String prefijoCliente) throws SQLException {
+        String po = prefijoOrden;
+        Cliente cliente = mapearCliente(rs, prefijoCliente);
+        Equipo equipo = mapearEquipo(rs, prefijoEquipo, cliente);
+        LocalDate fechaIngreso = rs.getString(po + "fechaIngreso") != null ? LocalDate.parse(rs.getString(po + "fechaIngreso")) : null;
+        LocalDate fechaEgreso = rs.getString(po + "fechaEgreso") != null ? LocalDate.parse(rs.getString(po + "fechaEgreso")) : null;
+        return new OrdenTrabajo(rs.getInt(po + "id"),
+                equipo,
+                rs.getString(po + "problemaReportado"),
+                rs.getDouble(po + "presupuesto"),
+                rs.getString(po + "estado"),
+                fechaIngreso,
+                fechaEgreso,
+                rs.getBoolean(po + "activo"));
+    }
+
+    private static List<OrdenTrabajo> listarOrdenes(String sql, Object... params) {
+        List<OrdenTrabajo> ordenes = new ArrayList<>();
+        try (Connection conexion = ConexionDB.conectar();
+             PreparedStatement stmt = conexion.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                if (params[i] instanceof Integer) {
+                    stmt.setInt(i + 1, (Integer) params[i]);
+                } else if (params[i] instanceof Double) {
+                    stmt.setDouble(i + 1, (Double) params[i]);
+                } else if (params[i] instanceof Boolean) {
+                    stmt.setBoolean(i + 1, (Boolean) params[i]);
+                } else {
+                    stmt.setString(i + 1, params[i] != null ? params[i].toString() : null);
+                }
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    ordenes.add(mapearOrden(rs, "o_", "e_", "c_"));
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("[ERROR]: No se pudieron listar ordenes: " + e.getMessage());
+        }
+        return ordenes;
     }
 }

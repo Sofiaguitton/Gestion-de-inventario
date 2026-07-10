@@ -3,6 +3,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.util.List;
+import java.util.Map;
 
 public class VentanaListaEquipos extends JFrame {
     private JTextField txtCriterio;
@@ -133,9 +134,14 @@ public class VentanaListaEquipos extends JFrame {
     private void poblarTabla(List<Equipo> equipos) {
         equiposMostrados = equipos;
         modeloTabla.setRowCount(0);
+        List<Integer> ids = new java.util.ArrayList<>();
+        for (Equipo eq : equipos) {
+            ids.add(eq.getIdEquipo());
+        }
+        Map<Integer, OrdenTrabajo> ultimasOrdenes = SistemaSoporte.obtenerUltimaOrdenPorEquipoIds(ids);
         for (Equipo eq : equipos) {
             String clienteTexto = eq.getCliente() != null ? eq.getCliente().getNombreCompleto() : "Sin cliente";
-            OrdenTrabajo orden = SistemaSoporte.obtenerUltimaOrdenPorEquipoId(eq.getIdEquipo());
+            OrdenTrabajo orden = ultimasOrdenes.get(eq.getIdEquipo());
             String ordenNumero = orden != null ? String.valueOf(orden.getIdOrden()) : "-";
             String ordenEstado = orden != null ? orden.getEstado() : "-";
             String ordenPresupuesto = orden != null ? "$" + String.format("%.2f", orden.getPresupuesto()) : "-";
